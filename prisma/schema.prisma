@@ -1,0 +1,225 @@
+// prisma/schema.prisma
+// Source of truth: PROJECT-PLAN.md Section 7.2
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ---------- Auth / Users ----------
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  passwordHash  String
+  name          String?
+  emailVerified DateTime?
+  projects      Project[]
+  gwpSets       GwpSet[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+// ---------- Core hierarchy ----------
+model Project {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyName String
+  name        String
+  fiscalYears FiscalYear[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([userId])
+}
+
+model FiscalYear {
+  id            String                    @id @default(cuid())
+  projectId     String
+  project       Project                   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  year          Int
+  startDate     DateTime?
+  endDate       DateTime?
+  scopeSettings FiscalYearScopeSetting[]
+  scope1        Scope1Record[]
+  scope2        Scope2Record[]
+  scope3        Scope3Record[]
+  fuelOverrides FuelEmissionFactorOverride[]
+  gridOverrides GridFactorOverride[]
+  s3Overrides   Scope3FactorOverride[]
+  createdAt     DateTime                  @default(now())
+  updatedAt     DateTime                  @updatedAt
+
+  @@unique([projectId, year])
+  @@index([projectId])
+}
+
+model FiscalYearScopeSetting {
+  id           String     @id @default(cuid())
+  fiscalYearId String
+  fiscalYear   FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+  scope        Int
+  gwpSetId     String
+  gwpSet       GwpSet     @relation(fields: [gwpSetId], references: [id])
+  scope2Method String?
+
+  @@unique([fiscalYearId, scope])
+}
+
+// ---------- Records (the three tables) ----------
+model Scope1Record {
+  id           String     @id @default(cuid())
+  fiscalYearId String
+  fiscalYear   FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+  subcategory  String
+  itemKey      String
+  quantity     Decimal    @db.Decimal(20, 6)
+  unit         String
+  notes        String?
+  co2eKg       Decimal    @db.Decimal(24, 6)
+  sortOrder    Int        @default(0)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([fiscalYearId])
+}
+
+model Scope2Record {
+  id                 String     @id @default(cuid())
+  fiscalYearId       String
+  fiscalYear         FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+  energyType         String
+  method             String
+  regionKey          String?
+  supplierFactorCo2e Decimal?   @db.Decimal(20, 8)
+  quantity           Decimal    @db.Decimal(20, 6)
+  unit               String     @default("kWh")
+  notes              String?
+  co2eKg             Decimal    @db.Decimal(24, 6)
+  sortOrder          Int        @default(0)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  @@index([fiscalYearId])
+}
+
+model Scope3Record {
+  id           String     @id @default(cuid())
+  fiscalYearId String
+  fiscalYear   FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+  category     Int
+  method       String
+  itemKey      String
+  quantity     Decimal    @db.Decimal(20, 6)
+  unit         String
+  notes        String?
+  co2eKg       Decimal    @db.Decimal(24, 6)
+  sortOrder    Int        @default(0)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([fiscalYearId])
+}
+
+// ---------- GWP ----------
+model GwpSet {
+  id        String                   @id @default(cuid())
+  userId    String?
+  user      User?                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  source    String
+  isSystem  Boolean                  @default(false)
+  values    GwpValue[]
+  settings  FiscalYearScopeSetting[]
+  createdAt DateTime                 @default(now())
+}
+
+model GwpValue {
+  id       String  @id @default(cuid())
+  gwpSetId String
+  gwpSet   GwpSet  @relation(fields: [gwpSetId], references: [id], onDelete: Cascade)
+  gasCode  String
+  gwpValue Decimal @db.Decimal(12, 4)
+
+  @@unique([gwpSetId, gasCode])
+}
+
+// ---------- Catalogs (system seed; user-extendable) ----------
+model Gas {
+  code String @id
+  name String
+}
+
+model Fuel {
+  key           String                     @id
+  name          String
+  subcategory   String
+  defaultUnit   String
+  isRefrigerant Boolean                    @default(false)
+  defaultFactor FuelEmissionFactorDefault?
+}
+
+model FuelEmissionFactorDefault {
+  fuelKey String  @id
+  fuel    Fuel    @relation(fields: [fuelKey], references: [key], onDelete: Cascade)
+  efCo2   Decimal @db.Decimal(20, 8)
+  efCh4   Decimal @db.Decimal(20, 8)
+  efN2o   Decimal @db.Decimal(20, 8)
+  source  String?
+}
+
+model GridFactorDefault {
+  key    String  @id
+  name   String
+  efCo2e Decimal @db.Decimal(20, 8)
+  source String?
+}
+
+model Scope3FactorDefault {
+  key      String  @id
+  category Int
+  method   String
+  name     String
+  unit     String
+  efCo2e   Decimal @db.Decimal(20, 8)
+  source   String?
+
+  @@index([category])
+}
+
+// ---------- Per-fiscal-year overrides ----------
+model FuelEmissionFactorOverride {
+  id           String     @id @default(cuid())
+  fiscalYearId String
+  fiscalYear   FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+  fuelKey      String
+  efCo2        Decimal    @db.Decimal(20, 8)
+  efCh4        Decimal    @db.Decimal(20, 8)
+  efN2o        Decimal    @db.Decimal(20, 8)
+
+  @@unique([fiscalYearId, fuelKey])
+}
+
+model GridFactorOverride {
+  id           String     @id @default(cuid())
+  fiscalYearId String
+  fiscalYear   FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+  regionKey    String
+  efCo2e       Decimal    @db.Decimal(20, 8)
+
+  @@unique([fiscalYearId, regionKey])
+}
+
+model Scope3FactorOverride {
+  id           String     @id @default(cuid())
+  fiscalYearId String
+  fiscalYear   FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+  itemKey      String
+  efCo2e       Decimal    @db.Decimal(20, 8)
+
+  @@unique([fiscalYearId, itemKey])
+}

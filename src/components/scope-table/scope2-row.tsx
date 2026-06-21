@@ -131,7 +131,11 @@ export function Scope2Row({
               save({ method, regionKey: value, supplierFactor, quantity, notes });
             }}
           >
-            <SelectTrigger size="sm" className="w-36">
+            <SelectTrigger
+              size="sm"
+              className="w-36"
+              aria-label={`Region for ${ENERGY_TYPE_LABELS[row.energyType] ?? row.energyType}`}
+            >
               <SelectValue placeholder="Select region..." />
             </SelectTrigger>
             <SelectContent>

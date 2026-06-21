@@ -15,18 +15,34 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { createProjectAction } from "@/lib/actions/projects";
 
-export function NewProjectDialog() {
+export function NewProjectDialog({ iconOnly = false }: { iconOnly?: boolean }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(createProjectAction, undefined);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button size="sm" className="w-full justify-start" />}>
-        <PlusIcon data-icon="inline-start" />
-        New Project
-      </DialogTrigger>
+      {iconOnly ? (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <DialogTrigger
+                render={<Button variant="ghost" size="icon-sm" aria-label="New Project" />}
+              />
+            }
+          >
+            <PlusIcon />
+          </TooltipTrigger>
+          <TooltipContent side="right">New Project</TooltipContent>
+        </Tooltip>
+      ) : (
+        <DialogTrigger render={<Button size="sm" className="w-full justify-start" />}>
+          <PlusIcon data-icon="inline-start" />
+          New Project
+        </DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>New project</DialogTitle>

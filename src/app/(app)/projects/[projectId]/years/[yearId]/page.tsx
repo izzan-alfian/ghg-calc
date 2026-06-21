@@ -200,16 +200,18 @@ export default async function FiscalYearPage({
         scope3Kg={scope3Kg}
       />
 
-      <div className="flex flex-1 flex-col gap-4 p-6">
-        <Tabs defaultValue="1">
-          <TabsList>
-            <TabsTrigger value="1">Scope 1</TabsTrigger>
-            <TabsTrigger value="2">Scope 2</TabsTrigger>
-            <TabsTrigger value="3">Scope 3</TabsTrigger>
-          </TabsList>
+      <div className="flex min-w-0 flex-1 flex-col gap-4 p-6">
+        <Tabs defaultValue="1" className="min-w-0">
+          <div className="overflow-x-auto">
+            <TabsList>
+              <TabsTrigger value="1">Scope 1</TabsTrigger>
+              <TabsTrigger value="2">Scope 2</TabsTrigger>
+              <TabsTrigger value="3">Scope 3</TabsTrigger>
+            </TabsList>
+          </div>
 
-          <TabsContent value="1" className="flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-2">
+          <TabsContent value="1" className="flex flex-col gap-4 overflow-x-auto">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="text-sm text-muted-foreground">GWP set</span>
                 <GwpSelector
@@ -229,8 +231,8 @@ export default async function FiscalYearPage({
             />
           </TabsContent>
 
-          <TabsContent value="2" className="flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-2">
+          <TabsContent value="2" className="flex flex-col gap-4 overflow-x-auto">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1.5">
                   <span className="text-sm text-muted-foreground">GWP set</span>
@@ -260,8 +262,8 @@ export default async function FiscalYearPage({
             />
           </TabsContent>
 
-          <TabsContent value="3" className="flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-2">
+          <TabsContent value="3" className="flex flex-col gap-4 overflow-x-auto">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <span className="text-sm text-muted-foreground">GWP set</span>
                 <InfoTooltip text="This factor is already expressed in CO2e, so the GWP set does not alter this value." />

@@ -64,6 +64,7 @@ export function Scope3Row({
           onBlur={() => save(quantity, notes)}
           className="w-28 text-right tabular-nums"
           aria-invalid={saveState === "error"}
+          aria-label={`Quantity for ${row.itemName}`}
         />
       </TableCell>
       <TableCell className="text-muted-foreground">{row.unit}</TableCell>
@@ -74,6 +75,7 @@ export function Scope3Row({
           onBlur={() => save(quantity, notes)}
           placeholder="Notes"
           className="min-w-40"
+          aria-label={`Notes for ${row.itemName}`}
         />
       </TableCell>
       <TableCell className="text-right tabular-nums">

@@ -81,7 +81,13 @@ export function Scope3Table({
   }
 
   return (
-    <Table>
+    <div className="flex flex-col gap-2">
+      {rows.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          No rows yet — pick a Scope 3 item below to add one.
+        </p>
+      )}
+      <Table>
       <TableHeader>
         <TableRow>
           <TableHead>Cat</TableHead>
@@ -145,6 +151,7 @@ export function Scope3Table({
           </TableCell>
         </TableRow>
       </TableFooter>
-    </Table>
+      </Table>
+    </div>
   );
 }

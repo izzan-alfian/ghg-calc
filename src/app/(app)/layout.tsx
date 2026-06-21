@@ -26,7 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="flex h-full flex-1">
       <Sidebar projects={projects} userEmail={session.user.email ?? ""} />
-      <main className="flex flex-1 flex-col overflow-y-auto">{children}</main>
+      <main className="flex min-w-0 flex-1 flex-col overflow-y-auto">{children}</main>
     </div>
   );
 }

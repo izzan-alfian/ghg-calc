@@ -63,7 +63,13 @@ export function Scope2Table({
   }
 
   return (
-    <Table>
+    <div className="flex flex-col gap-2">
+      {rows.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          No rows yet — pick an energy type below to add one.
+        </p>
+      )}
+      <Table>
       <TableHeader>
         <TableRow>
           <TableHead>Energy type</TableHead>
@@ -126,6 +132,7 @@ export function Scope2Table({
           </TableCell>
         </TableRow>
       </TableFooter>
-    </Table>
+      </Table>
+    </div>
   );
 }

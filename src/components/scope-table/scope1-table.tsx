@@ -93,6 +93,11 @@ export function Scope1Table({
 
   return (
     <div className="flex flex-col gap-2">
+      {rows.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          No rows yet — pick a fuel or refrigerant below to add one.
+        </p>
+      )}
       <Table>
         <TableHeader>
           <TableRow>

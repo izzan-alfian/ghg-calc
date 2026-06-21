@@ -160,6 +160,9 @@ model Fuel {
   subcategory   String
   defaultUnit   String
   isRefrigerant Boolean                    @default(false)
+  // GWP lookup key into GwpValue.gasCode, for fugitive/refrigerant fuels only (Section 9.2:
+  // "the gas IS the emission"). Null for combustion fuels, which use efCo2/efCh4/efN2o instead.
+  gasCode       String?
   defaultFactor FuelEmissionFactorDefault?
 }
 

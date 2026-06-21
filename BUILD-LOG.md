@@ -632,3 +632,85 @@ and a root cause of `RSA public key is not available client side`. This is `cach
 either a cached public key or explicit permission to fetch one. Added
 `?allowPublicKeyRetrieval=true` to `DATABASE_URL` in both `.env` and `.env.example` — the
 standard fix for this driver/auth-plugin combination on local dev databases.
+
+---
+
+## Phase 12 - QA + deploy
+
+**Status: done (code-ready scope only)** - confirmed with the user before starting: I ran the
+acceptance pass and made the app deployable (scoped DB user, explicit connection pooling,
+verified production build), but did not provision any actual external hosting or production
+database. That requires the user's own accounts/infra decisions.
+
+**Acceptance test pass (Section 15, all 13 criteria).** Most had already been verified
+individually in their own phase; explicitly re-checked the two that hadn't:
+- **#1 (new user isolation)**: registered a brand-new account live, confirmed an empty sidebar
+  and empty state - no other user's projects leaked in.
+- **#13 (cascade delete)**: built a throwaway project with one fiscal year, one row in each of
+  the three scopes, and one factor override; confirmed all of it existed via direct SQL; deleted
+  the project through the UI; confirmed every related row (FiscalYear,
+  FiscalYearScopeSetting x3, all three scope records, the override) was gone - zero orphans.
+
+The rest (#2-#12) were re-spot-checked rather than re-built from scratch, since each was already
+verified with hand-calculated numbers in its own phase.
+
+**Pre-production fixes (Section 17 + golden rule #4):**
+- **Disclaimer** ("This tool aids emissions estimation. It is not certified reporting.") added
+  to `FiscalYearHeader`, directly under the KPI chips - the one explicit checklist item that
+  hadn't been done in any earlier phase.
+- **Stopped using `root` for the app's own connection.** Created a scoped `ghg_app` MySQL user
+  via a new idempotent script (`scripts/create-app-user.ts`, `pnpm app-user:setup`) -
+  `GRANT ALL PRIVILEGES ON ghg_calc.*` only (so migrations still work), explicitly nothing on
+  `mysql.*`, no other database, no `GRANT OPTION`. Verified live: read Beta Industries' data
+  and wrote a quantity edit through this new user end-to-end (recomputed CO2e correctly), not
+  just "the connection didn't error."
+- **Production build verified for the first time this whole build** - every phase up to now was
+  only ever checked against `next dev`. Ran `pnpm build` (clean) and `pnpm start` (boots, serves
+  200) against the real database.
+- **Connection pooling made explicit.** It turns out the `mariadb` driver was already pooling
+  with sane defaults (limit 10) the entire time - discovered this from the Phase 11 connection
+  error's own message (`pool connections: active=0 idle=0 limit=10`). Made it explicit and
+  tunable instead of relying on an undocumented default: `connectionLimit=5&idleTimeout=60` in
+  `DATABASE_URL` (the driver parses pool options straight out of the connection string query
+  params - confirmed live via `SELECT COUNT(*) FROM information_schema.processlist WHERE
+  USER='ghg_app'` returning exactly 5 immediately after startup). Documented in `.env.example`
+  that this number is sized for one long-running server process and should be lowered for a
+  serverless/multi-instance deployment.
+
+No new application bugs this phase - everything found was infrastructure/config (the disclaimer
+gap and the unconfigured pool were both genuine gaps; the DB-user swap and build verification
+were clean on the first try).
+
+**What deploying for real still needs** (left for whenever the user picks a target): a
+production MySQL host reachable from wherever the app runs (this app's `DATABASE_URL` already
+works against any MySQL 8-compatible host, not just localhost), `NEXTAUTH_SECRET`/`NEXTAUTH_URL`
+set for that domain, and re-running `app-user:setup`/`tableau:setup` against that production
+database.
+
+### Addendum — constant Tableau password, admin vs. runtime DB connections
+
+Two follow-ups after the user tried to actually connect Tableau:
+
+1. **Constant password instead of one printed once.** The user wanted to be able to reliably
+   reconnect without re-running the script and losing the password again. Changed
+   `create-tableau-user.ts` to read a fixed `TABLEAU_READER_PASSWORD` from `.env` and sync the
+   live MySQL password to it on every run (`ALTER USER` if the account exists, `CREATE USER` if
+   not) — idempotent toward a value the user controls, not toward a fresh random value each
+   time. Verified: connected via the `mysql` CLI with the new constant password, confirmed
+   `v_emissions_flat` is readable and `User`/other tables are still denied.
+
+2. **Real bug this surfaced**: re-running `tableau:setup` failed with `SELECT command denied to
+   user 'ghg_app'@'localhost' for table 'user'`. Phase 12 had switched `DATABASE_URL` to the
+   scoped `ghg_app` user (intentionally, no `mysql.*` access) — but both admin scripts
+   (`create-tableau-user.ts` and `create-app-user.ts`) were still reading their connection from
+   `DATABASE_URL`, so they broke the moment the scoping work they depend on actually took effect.
+   Added a separate `ADMIN_DATABASE_URL` (root) in `.env`, used only by these two scripts, never
+   by the running app. Re-verified both scripts after the fix: `tableau:setup` now succeeds, and
+   `app-user:setup` re-run is still correctly idempotent (reports the existing user unchanged).
+
+**Open item, explicitly deferred by the user for later**: `tableau_reader` (and the
+`v_emissions_flat` view it reads) has no per-tenant filter — one set of credentials can see
+every registered user's project/company data, which is a real concern if this app is ever used
+by multiple unrelated organizations rather than one internal team. Flagged to the user directly;
+agreed to revisit with per-user filtered views + on-demand credential provisioning (not tied to
+registration) as a future task, not part of this build.

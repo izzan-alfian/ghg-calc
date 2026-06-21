@@ -55,6 +55,9 @@ export function FiscalYearHeader({
         <Kpi label="Scope 3" kg={scope3Kg} />
         <Kpi label="Total" kg={totalKg} />
       </div>
+      <p className="text-xs text-muted-foreground">
+        This tool aids emissions estimation. It is not certified reporting.
+      </p>
     </div>
   );
 }

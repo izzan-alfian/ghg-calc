@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "tableau:setup": "tsx scripts/create-tableau-user.ts"
+    "tableau:setup": "tsx scripts/create-tableau-user.ts",
+    "app-user:setup": "tsx scripts/create-app-user.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
